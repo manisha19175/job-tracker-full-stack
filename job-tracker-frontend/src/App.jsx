@@ -1,26 +1,50 @@
-
 import { useState } from "react";
-import { Eye, EyeOff, BriefcaseBusiness, CheckCircle2 } from "lucide-react";
+import {
+  Eye,
+  EyeOff,
+  BriefcaseBusiness,
+  CheckCircle2,
+  LayoutDashboard,
+  ClipboardList,
+  Plus,
+  Search,
+  Globe2,
+  MapPin,
+  CalendarDays,
+  ExternalLink,
+  Trash2,
+  Building2,
+  Clock3,
+  XCircle,
+  Bookmark,
+  UserRound,
+  Sparkles,
+  Filter,
+  RefreshCw,
+  Menu,
+  X,
+} from "lucide-react";
 import "./App.css";
 
 const API_URL = "https://job-tracker-full-stack.onrender.com";
 
+const STATUSES = [
+  "Saved",
+  "Applied",
+  "Interview",
+  "Selected",
+  "Rejected",
+];
+
 async function readApiResponse(response) {
   const responseText = await response.text();
-
   let data;
 
   try {
     data = responseText ? JSON.parse(responseText) : {};
   } catch {
-    console.error(
-      "API returned a non-JSON response:",
-      response.status,
-      responseText.slice(0, 500)
-    );
-
     throw new Error(
-      `Server returned HTML or invalid JSON (HTTP ${response.status}). Check the API URL and Render logs.`
+      `Invalid server response (HTTP ${response.status}). Please check the backend.`
     );
   }
 
@@ -70,7 +94,6 @@ function PasswordField({
           onMouseDown={(event) => event.preventDefault()}
           onClick={onToggle}
           aria-label={visible ? "Hide password" : "Show password"}
-          title={visible ? "Hide password" : "Show password"}
         >
           {visible ? <EyeOff size={19} /> : <Eye size={19} />}
         </button>
@@ -82,7 +105,7 @@ function PasswordField({
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
 
-  // Authentication form state
+  // Authentication
   const [authMode, setAuthMode] = useState("login");
   const [username, setUsername] = useState("");
   const [email, setEmail] = useState("");
@@ -93,7 +116,7 @@ function App() {
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
   const [authLoading, setAuthLoading] = useState(false);
 
-  // Dashboard form state
+  // Add Job
   const [company, setCompany] = useState("");
   const [jobTitle, setJobTitle] = useState("");
   const [location, setLocation] = useState("");
@@ -101,19 +124,27 @@ function App() {
   const [status, setStatus] = useState("Applied");
   const [appliedDate, setAppliedDate] = useState("");
 
+  // My Jobs
   const [jobs, setJobs] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("All");
 
+  // Messages
   const [message, setMessage] = useState("");
   const [error, setError] = useState("");
 
+  // External Jobs
   const [externalJobs, setExternalJobs] = useState([]);
   const [externalSearch, setExternalSearch] = useState("python");
   const [externalLoading, setExternalLoading] = useState(false);
   const [externalError, setExternalError] = useState("");
 
-  // Fetch jobs belonging to the authenticated user.
+  // UI
+  const [activeSection, setActiveSection] = useState("overview");
+  const [sidebarOpen, setSidebarOpen] = useState(false);
+  const [addLoading, setAddLoading] = useState(false);
+
+  // Fetch authenticated user's jobs
   const fetchJobs = async () => {
     try {
       const response = await fetch(`${API_URL}/jobs/`, {
@@ -129,7 +160,18 @@ function App() {
     }
   };
 
-  // Switch between login and registration.
+  // Navigation
+  const navigateTo = (section) => {
+    setActiveSection(section);
+    setSidebarOpen(false);
+
+    document.getElementById(section)?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+  };
+
+  // Switch authentication mode
   const switchAuthMode = (mode) => {
     setAuthMode(mode);
     setPassword("");
@@ -140,7 +182,7 @@ function App() {
     setError("");
   };
 
-  // Register a new account.
+  // Register
   const handleRegister = async (event) => {
     event.preventDefault();
 
@@ -191,7 +233,7 @@ function App() {
     }
   };
 
-  // Login.
+  // Login
   const handleLogin = async (event) => {
     event.preventDefault();
 
@@ -216,13 +258,11 @@ function App() {
 
       const data = await readApiResponse(response);
 
-      console.log("Login response:", data);
-
       setUsername(data.username || username.trim());
       setIsLoggedIn(true);
       setPassword("");
-      setMessage("");
       setError("");
+      setMessage("");
 
       await fetchJobs();
     } catch (err) {
@@ -233,12 +273,13 @@ function App() {
     }
   };
 
-  // Add a job manually.
+  // Add manual job
   const handleAddJob = async (event) => {
     event.preventDefault();
 
     setError("");
     setMessage("");
+    setAddLoading(true);
 
     try {
       const response = await fetch(`${API_URL}/jobs/`, {
@@ -259,7 +300,7 @@ function App() {
 
       await readApiResponse(response);
 
-      setMessage("Job added successfully");
+      setMessage("Job added successfully!");
 
       setCompany("");
       setJobTitle("");
@@ -272,10 +313,12 @@ function App() {
     } catch (err) {
       console.error("Add job error:", err);
       setError(err.message || "Unable to add job");
+    } finally {
+      setAddLoading(false);
     }
   };
 
-  // Update job status.
+  // Update job status
   const handleUpdateStatus = async (id, newStatus) => {
     setError("");
     setMessage("");
@@ -294,16 +337,22 @@ function App() {
 
       await readApiResponse(response);
 
-      setMessage("Job status updated successfully");
+      setMessage("Application status updated successfully!");
       await fetchJobs();
     } catch (err) {
       console.error("Update status error:", err);
-      setError(err.message || "Unable to update job status");
+      setError(err.message || "Unable to update status");
     }
   };
 
-  // Delete a tracked job.
+  // Delete job
   const handleDeleteJob = async (id) => {
+    const confirmed = window.confirm(
+      "Are you sure you want to delete this job?"
+    );
+
+    if (!confirmed) return;
+
     setError("");
     setMessage("");
 
@@ -317,7 +366,7 @@ function App() {
         await readApiResponse(response);
       }
 
-      setMessage("Job deleted successfully");
+      setMessage("Job deleted successfully!");
       await fetchJobs();
     } catch (err) {
       console.error("Delete job error:", err);
@@ -325,15 +374,18 @@ function App() {
     }
   };
 
-  // Search external jobs through the Django backend.
+  // Search external jobs through Adzuna
   const fetchExternalJobs = async () => {
+    if (!externalSearch.trim()) return;
+
     setExternalLoading(true);
     setExternalError("");
+    setExternalJobs([]);
 
     try {
       const response = await fetch(
         `${API_URL}/jobs/external/?search=${encodeURIComponent(
-          externalSearch
+          externalSearch.trim()
         )}`,
         {
           credentials: "include",
@@ -349,20 +401,19 @@ function App() {
       setExternalJobs(results);
 
       if (results.length === 0) {
-        setExternalError("No external jobs found for this search.");
+        setExternalError("No jobs found for this search.");
       }
     } catch (err) {
       console.error("External jobs error:", err);
       setExternalError(
         err.message || "Unable to fetch external jobs"
       );
-      setExternalJobs([]);
     } finally {
       setExternalLoading(false);
     }
   };
 
-  // Save an external job to My Jobs.
+  // Save an external job
   const handleSaveExternalJob = async (job) => {
     setError("");
     setMessage("");
@@ -390,7 +441,7 @@ function App() {
 
       await readApiResponse(response);
 
-      setMessage("External job saved successfully");
+      setMessage("External job saved to My Jobs!");
       await fetchJobs();
     } catch (err) {
       console.error("Save external job error:", err);
@@ -398,7 +449,7 @@ function App() {
     }
   };
 
-  // Filter tracked jobs.
+  // Filter jobs
   const filteredJobs = jobs.filter((job) => {
     const companyName = (job.company || "").toLowerCase();
     const title = (job.job_title || "").toLowerCase();
@@ -416,6 +467,7 @@ function App() {
     return matchesSearch && matchesStatus;
   });
 
+  // Dashboard counts
   const savedCount = jobs.filter(
     (job) => job.status === "Saved"
   ).length;
@@ -436,7 +488,14 @@ function App() {
     (job) => job.status === "Rejected"
   ).length;
 
-  // Login and registration screens.
+  const totalCount = jobs.length;
+
+  const statusClass = (value) =>
+    `status-badge status-${(value || "saved")
+      .toLowerCase()
+      .replace(/\s+/g, "-")}`;
+
+  // Authentication screen
   if (!isLoggedIn) {
     const isRegister = authMode === "register";
 
@@ -472,17 +531,15 @@ function App() {
               <div className="brand-features">
                 <div>
                   <CheckCircle2 size={19} />
-                  <span>Track all your applications in one place</span>
+                  <span>Track applications in one place</span>
                 </div>
-
                 <div>
                   <CheckCircle2 size={19} />
-                  <span>Monitor interviews and application progress</span>
+                  <span>Monitor interviews and progress</span>
                 </div>
-
                 <div>
                   <CheckCircle2 size={19} />
-                  <span>Discover and save external job opportunities</span>
+                  <span>Discover external opportunities</span>
                 </div>
               </div>
             </div>
@@ -495,9 +552,7 @@ function App() {
           <div className="auth-form-panel">
             <div className="auth-card">
               <div className="auth-mobile-logo">
-                <span className="brand-icon">
-                  <BriefcaseBusiness size={22} />
-                </span>
+                <BriefcaseBusiness size={23} />
                 <span>JobTracker</span>
               </div>
 
@@ -514,8 +569,8 @@ function App() {
 
                 <p>
                   {isRegister
-                    ? "Create an account to start organizing your job search."
-                    : "Enter your details to access your job dashboard."}
+                    ? "Start organizing your job search today."
+                    : "Enter your details to access your dashboard."}
                 </p>
               </div>
 
@@ -650,7 +705,7 @@ function App() {
               </p>
 
               <p className="auth-security-note">
-                Your job applications are stored in your account.
+                Your applications are stored in your account.
               </p>
             </div>
           </div>
@@ -659,290 +714,684 @@ function App() {
     );
   }
 
-  // Dashboard.
+  // Main dashboard
   return (
-    <div className="dashboard">
-      <header className="dashboard-header">
-        <div>
-          <h1>Job Tracker</h1>
-          <p>Welcome, {username || "User"}</p>
+    <div className="app-layout">
+      {/* Sidebar */}
+      <aside className={`sidebar ${sidebarOpen ? "sidebar-open" : ""}`}>
+        <div className="sidebar-brand">
+          <span className="sidebar-brand-icon">
+            <BriefcaseBusiness size={23} />
+          </span>
+          <span>JobTracker</span>
         </div>
-      </header>
 
-      <main className="dashboard-content">
-        {message && (
-          <p className="success-message">{message}</p>
-        )}
+        <div className="sidebar-label">WORKSPACE</div>
 
-        {error && (
-          <p className="error-message">{error}</p>
-        )}
-
-        {/* Add Job */}
-        <section className="card">
-          <h2>Add Job</h2>
-
-          <form className="job-form" onSubmit={handleAddJob}>
-            <input
-              type="text"
-              value={company}
-              onChange={(event) => setCompany(event.target.value)}
-              placeholder="Company"
-              required
-            />
-
-            <input
-              type="text"
-              value={jobTitle}
-              onChange={(event) => setJobTitle(event.target.value)}
-              placeholder="Job Title"
-              required
-            />
-
-            <input
-              type="text"
-              value={location}
-              onChange={(event) => setLocation(event.target.value)}
-              placeholder="Location"
-              required
-            />
-
-            <input
-              type="url"
-              value={jobUrl}
-              onChange={(event) => setJobUrl(event.target.value)}
-              placeholder="Job URL"
-              required
-            />
-
-            <select
-              value={status}
-              onChange={(event) => setStatus(event.target.value)}
-            >
-              <option value="Saved">Saved</option>
-              <option value="Applied">Applied</option>
-              <option value="Interview">Interview</option>
-              <option value="Selected">Selected</option>
-              <option value="Rejected">Rejected</option>
-            </select>
-
-            <input
-              type="date"
-              value={appliedDate}
-              onChange={(event) => setAppliedDate(event.target.value)}
-              required
-            />
-
-            <button type="submit">Add Job</button>
-          </form>
-        </section>
-
-        {/* Application status summary */}
-        <section className="status-summary">
-          <div className="status-card">
-            <span>Saved</span>
-            <strong>{savedCount}</strong>
-          </div>
-
-          <div className="status-card">
-            <span>Applied</span>
-            <strong>{appliedCount}</strong>
-          </div>
-
-          <div className="status-card">
-            <span>Interview</span>
-            <strong>{interviewCount}</strong>
-          </div>
-
-          <div className="status-card">
-            <span>Selected</span>
-            <strong>{selectedCount}</strong>
-          </div>
-
-          <div className="status-card">
-            <span>Rejected</span>
-            <strong>{rejectedCount}</strong>
-          </div>
-        </section>
-
-        {/* My Jobs */}
-        <section className="card">
-          <div className="section-header">
-            <h2>My Jobs</h2>
-
-            <div className="filters">
-              <input
-                type="text"
-                value={search}
-                onChange={(event) => setSearch(event.target.value)}
-                placeholder="Search jobs..."
-              />
-
-              <select
-                value={statusFilter}
-                onChange={(event) =>
-                  setStatusFilter(event.target.value)
-                }
-              >
-                <option value="All">All</option>
-                <option value="Saved">Saved</option>
-                <option value="Applied">Applied</option>
-                <option value="Interview">Interview</option>
-                <option value="Selected">Selected</option>
-                <option value="Rejected">Rejected</option>
-              </select>
-            </div>
-          </div>
-
-          <div className="jobs-grid">
-            {filteredJobs.length === 0 ? (
-              <p>No jobs found.</p>
-            ) : (
-              filteredJobs.map((job) => (
-                <div className="job-card" key={job.id}>
-                  <h3>{job.job_title}</h3>
-
-                  <p>
-                    <strong>Company:</strong> {job.company}
-                  </p>
-
-                  <p>
-                    <strong>Location:</strong> {job.location}
-                  </p>
-
-                  <p>
-                    <strong>Status:</strong>{" "}
-                    <select
-                      value={job.status}
-                      onChange={(event) =>
-                        handleUpdateStatus(job.id, event.target.value)
-                      }
-                    >
-                      <option value="Saved">Saved</option>
-                      <option value="Applied">Applied</option>
-                      <option value="Interview">Interview</option>
-                      <option value="Selected">Selected</option>
-                      <option value="Rejected">Rejected</option>
-                    </select>
-                  </p>
-
-                  <p>
-                    <strong>Applied Date:</strong>{" "}
-                    {job.applied_date}
-                  </p>
-
-                  <div className="job-actions">
-                    <a
-                      href={job.job_url}
-                      target="_blank"
-                      rel="noreferrer"
-                    >
-                      View Job
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() => handleDeleteJob(job.id)}
-                    >
-                      Delete
-                    </button>
-                  </div>
-                </div>
-              ))
-            )}
-          </div>
-        </section>
-
-        {/* External Job Search */}
-        <section className="card external-section">
-          <div className="section-header">
-            <div>
-              <h2>External Job Search</h2>
-              <p>Search current job listings from Adzuna.</p>
-            </div>
-          </div>
-
-          <form
-            className="external-search"
-            onSubmit={(event) => {
-              event.preventDefault();
-              fetchExternalJobs();
-            }}
+        <nav className="sidebar-nav">
+          <button
+            className={activeSection === "overview" ? "nav-item active" : "nav-item"}
+            onClick={() => navigateTo("overview")}
           >
-            <input
-              type="text"
-              value={externalSearch}
-              onChange={(event) =>
-                setExternalSearch(event.target.value)
-              }
-              placeholder="Search jobs..."
-              required
-            />
+            <LayoutDashboard size={19} />
+            <span>Overview</span>
+          </button>
 
-            <button type="submit" disabled={externalLoading}>
-              {externalLoading ? "Searching..." : "Search Jobs"}
+          <button
+            className={activeSection === "my-jobs" ? "nav-item active" : "nav-item"}
+            onClick={() => navigateTo("my-jobs")}
+          >
+            <ClipboardList size={19} />
+            <span>My Applications</span>
+            <span className="nav-count">{totalCount}</span>
+          </button>
+
+          <button
+            className={activeSection === "add-job" ? "nav-item active" : "nav-item"}
+            onClick={() => navigateTo("add-job")}
+          >
+            <Plus size={19} />
+            <span>Add New Job</span>
+          </button>
+
+          <button
+            className={activeSection === "external-jobs" ? "nav-item active" : "nav-item"}
+            onClick={() => navigateTo("external-jobs")}
+          >
+            <Globe2 size={19} />
+            <span>Find Jobs</span>
+          </button>
+        </nav>
+
+        <div className="sidebar-bottom">
+          <div className="sidebar-help">
+            <Sparkles size={20} />
+            <strong>Stay organized</strong>
+            <p>Keep track of every opportunity and your career progress.</p>
+          </div>
+
+          <div className="sidebar-user">
+            <div className="profile-avatar">
+              {(username || "U").charAt(0).toUpperCase()}
+            </div>
+            <div className="sidebar-user-info">
+              <strong>{username}</strong>
+              <span>Account</span>
+            </div>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main area */}
+      <div className="main-area">
+        <header className="topbar">
+          <div className="topbar-left">
+            <button
+              type="button"
+              className="mobile-menu-button"
+              onClick={() => setSidebarOpen(!sidebarOpen)}
+              aria-label="Toggle menu"
+            >
+              {sidebarOpen ? <X size={22} /> : <Menu size={22} />}
             </button>
-          </form>
 
-          {externalError && (
-            <p className="error-message">{externalError}</p>
+            <div>
+              <span className="topbar-eyebrow">WORKSPACE</span>
+              <h2>Job Management</h2>
+            </div>
+          </div>
+
+          <div className="topbar-profile">
+            <div className="profile-avatar">
+              {(username || "U").charAt(0).toUpperCase()}
+            </div>
+            <div className="topbar-user-info">
+              <strong>{username}</strong>
+              <span>Signed in</span>
+            </div>
+          </div>
+        </header>
+
+        <main className="dashboard-main">
+          {message && (
+            <div className="alert alert-success">
+              <CheckCircle2 size={18} />
+              {message}
+              <button onClick={() => setMessage("")} aria-label="Dismiss">
+                <X size={17} />
+              </button>
+            </div>
           )}
 
-          <div className="external-jobs-grid">
-            {externalJobs.map((job, index) => (
-              <div
-                className="external-job-card"
-                key={job.id || index}
+          {error && (
+            <div className="alert alert-error">
+              <XCircle size={18} />
+              {error}
+              <button onClick={() => setError("")} aria-label="Dismiss">
+                <X size={17} />
+              </button>
+            </div>
+          )}
+
+          {/* Overview */}
+          <section id="overview" className="overview-section">
+            <div className="welcome-heading">
+              <div>
+                <span className="section-eyebrow">OVERVIEW</span>
+                <h1>Welcome back, {username}!</h1>
+                <p>
+                  Here's an overview of your job search activity.
+                </p>
+              </div>
+
+              <button
+                className="primary-button"
+                onClick={() => navigateTo("add-job")}
               >
-                <h3>{job.title}</h3>
+                <Plus size={18} />
+                Add New Job
+              </button>
+            </div>
 
-                <p>
-                  <strong>Company:</strong>{" "}
-                  {job.company?.display_name || "Unknown Company"}
-                </p>
+            <div className="stats-grid">
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Total Applications</span>
+                  <span className="stat-icon blue">
+                    <ClipboardList size={20} />
+                  </span>
+                </div>
+                <strong>{totalCount}</strong>
+                <p>All tracked opportunities</p>
+              </div>
 
-                <p>
-                  <strong>Location:</strong>{" "}
-                  {job.location?.display_name || "Unknown Location"}
-                </p>
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Saved Jobs</span>
+                  <span className="stat-icon purple">
+                    <Bookmark size={20} />
+                  </span>
+                </div>
+                <strong>{savedCount}</strong>
+                <p>Opportunities bookmarked</p>
+              </div>
 
-                <p>
-                  <strong>Category:</strong>{" "}
-                  {job.category?.label || "Not specified"}
-                </p>
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Applied</span>
+                  <span className="stat-icon orange">
+                    <BriefcaseBusiness size={20} />
+                  </span>
+                </div>
+                <strong>{appliedCount}</strong>
+                <p>Applications submitted</p>
+              </div>
 
-                <p>
-                  {job.description
-                    ? job.description.substring(0, 180) + "..."
-                    : "No description available."}
-                </p>
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Interviews</span>
+                  <span className="stat-icon green">
+                    <CalendarDays size={20} />
+                  </span>
+                </div>
+                <strong>{interviewCount}</strong>
+                <p>Interview opportunities</p>
+              </div>
 
-                <div className="job-actions">
-                  <a
-                    href={job.redirect_url}
-                    target="_blank"
-                    rel="noreferrer"
-                  >
-                    View Job
-                  </a>
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Selected</span>
+                  <span className="stat-icon green">
+                    <CheckCircle2 size={20} />
+                  </span>
+                </div>
+                <strong>{selectedCount}</strong>
+                <p>Successful applications</p>
+              </div>
 
-                  <button
-                    type="button"
-                    className="saved-job-button"
-                    onClick={() => handleSaveExternalJob(job)}
-                  >
-                    Save Job
-                  </button>
+              <div className="stat-card">
+                <div className="stat-top">
+                  <span>Rejected</span>
+                  <span className="stat-icon red">
+                    <XCircle size={20} />
+                  </span>
+                </div>
+                <strong>{rejectedCount}</strong>
+                <p>Closed applications</p>
+              </div>
+            </div>
+
+            <div className="overview-bottom">
+              <div className="overview-message">
+                <div className="overview-message-icon">
+                  <Sparkles size={23} />
+                </div>
+                <div>
+                  <h3>Your job search, all in one place</h3>
+                  <p>
+                    Track saved opportunities, monitor application
+                    progress, and keep your next career move organized.
+                  </p>
                 </div>
               </div>
-            ))}
-          </div>
 
-          <p className="adzuna-note">
-            Job listings provided by Adzuna.
-          </p>
-        </section>
-      </main>
+              <div className="quick-actions">
+                <button onClick={() => navigateTo("my-jobs")}>
+                  <ClipboardList size={17} />
+                  View Applications
+                </button>
+                <button onClick={() => navigateTo("external-jobs")}>
+                  <Globe2 size={17} />
+                  Explore Jobs
+                </button>
+              </div>
+            </div>
+          </section>
+
+          {/* Add Job */}
+          <section id="add-job" className="content-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-eyebrow">JOB MANAGEMENT</span>
+                <h2>Add New Application</h2>
+                <p>Enter the details of a job opportunity you want to track.</p>
+              </div>
+            </div>
+
+            <div className="content-card">
+              <form className="professional-job-form" onSubmit={handleAddJob}>
+                <div className="form-grid">
+                  <div className="form-field">
+                    <label>Company Name *</label>
+                    <div className="field-with-icon">
+                      <Building2 size={18} />
+                      <input
+                        type="text"
+                        value={company}
+                        onChange={(event) => setCompany(event.target.value)}
+                        placeholder="e.g. Infosys"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Job Title *</label>
+                    <div className="field-with-icon">
+                      <BriefcaseBusiness size={18} />
+                      <input
+                        type="text"
+                        value={jobTitle}
+                        onChange={(event) => setJobTitle(event.target.value)}
+                        placeholder="e.g. Python Developer"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Job Location *</label>
+                    <div className="field-with-icon">
+                      <MapPin size={18} />
+                      <input
+                        type="text"
+                        value={location}
+                        onChange={(event) => setLocation(event.target.value)}
+                        placeholder="e.g. Hyderabad / Remote"
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Job URL *</label>
+                    <div className="field-with-icon">
+                      <ExternalLink size={18} />
+                      <input
+                        type="url"
+                        value={jobUrl}
+                        onChange={(event) => setJobUrl(event.target.value)}
+                        placeholder="https://..."
+                        required
+                      />
+                    </div>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Application Status *</label>
+                    <select
+                      value={status}
+                      onChange={(event) => setStatus(event.target.value)}
+                    >
+                      {STATUSES.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+
+                  <div className="form-field">
+                    <label>Application Date *</label>
+                    <div className="field-with-icon">
+                      <CalendarDays size={18} />
+                      <input
+                        type="date"
+                        value={appliedDate}
+                        onChange={(event) =>
+                          setAppliedDate(event.target.value)
+                        }
+                        required
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                <div className="form-footer">
+                  <span>* Required fields</span>
+                  <button
+                    type="submit"
+                    className="primary-button"
+                    disabled={addLoading}
+                  >
+                    <Plus size={18} />
+                    {addLoading ? "Adding..." : "Add Application"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          </section>
+
+          {/* My Jobs */}
+          <section id="my-jobs" className="content-section">
+            <div className="section-heading jobs-heading">
+              <div>
+                <span className="section-eyebrow">YOUR RECORDS</span>
+                <h2>My Applications</h2>
+                <p>View and manage all your tracked job opportunities.</p>
+              </div>
+
+              <button
+                className="outline-button"
+                onClick={fetchJobs}
+              >
+                <RefreshCw size={16} />
+                Refresh
+              </button>
+            </div>
+
+            <div className="content-card jobs-table-card">
+              <div className="table-toolbar">
+                <div className="table-search">
+                  <Search size={18} />
+                  <input
+                    type="text"
+                    value={search}
+                    onChange={(event) => setSearch(event.target.value)}
+                    placeholder="Search company, job title or location..."
+                  />
+                </div>
+
+                <div className="filter-control">
+                  <Filter size={17} />
+                  <select
+                    value={statusFilter}
+                    onChange={(event) =>
+                      setStatusFilter(event.target.value)
+                    }
+                  >
+                    <option value="All">All statuses</option>
+                    {STATUSES.map((item) => (
+                      <option key={item} value={item}>
+                        {item}
+                      </option>
+                    ))}
+                  </select>
+                </div>
+              </div>
+
+              <div className="table-summary">
+                <span>
+                  Showing <strong>{filteredJobs.length}</strong> of{" "}
+                  <strong>{totalCount}</strong> applications
+                </span>
+              </div>
+
+              {filteredJobs.length === 0 ? (
+                <div className="empty-state">
+                  <div className="empty-state-icon">
+                    <ClipboardList size={28} />
+                  </div>
+                  <h3>No applications found</h3>
+                  <p>
+                    Add a job or change your search and filter criteria.
+                  </p>
+                  <button
+                    className="primary-button"
+                    onClick={() => navigateTo("add-job")}
+                  >
+                    <Plus size={17} />
+                    Add Your First Job
+                  </button>
+                </div>
+              ) : (
+                <div className="table-scroll">
+                  <table className="jobs-table">
+                    <thead>
+                      <tr>
+                        <th>JOB DETAILS</th>
+                        <th>LOCATION</th>
+                        <th>APPLIED DATE</th>
+                        <th>STATUS</th>
+                        <th>ACTIONS</th>
+                      </tr>
+                    </thead>
+
+                    <tbody>
+                      {filteredJobs.map((job) => (
+                        <tr key={job.id}>
+                          <td>
+                            <div className="job-company-cell">
+                              <div className="company-icon">
+                                <Building2 size={19} />
+                              </div>
+                              <div>
+                                <strong>{job.job_title}</strong>
+                                <span>{job.company}</span>
+                              </div>
+                            </div>
+                          </td>
+
+                          <td>
+                            <span className="table-location">
+                              <MapPin size={14} />
+                              {job.location}
+                            </span>
+                          </td>
+
+                          <td>
+                            <span className="table-date">
+                              {job.applied_date || "—"}
+                            </span>
+                          </td>
+
+                          <td>
+                            <select
+                              className={statusClass(job.status)}
+                              value={job.status}
+                              onChange={(event) =>
+                                handleUpdateStatus(
+                                  job.id,
+                                  event.target.value
+                                )
+                              }
+                              aria-label={`Update status for ${job.job_title}`}
+                            >
+                              {STATUSES.map((item) => (
+                                <option key={item} value={item}>
+                                  {item}
+                                </option>
+                              ))}
+                            </select>
+                          </td>
+
+                          <td>
+                            <div className="table-actions">
+                              {job.job_url && (
+                                <a
+                                  className="icon-action view-action"
+                                  href={job.job_url}
+                                  target="_blank"
+                                  rel="noreferrer"
+                                  title="View job"
+                                  aria-label="View job"
+                                >
+                                  <ExternalLink size={17} />
+                                </a>
+                              )}
+
+                              <button
+                                className="icon-action delete-action"
+                                type="button"
+                                onClick={() => handleDeleteJob(job.id)}
+                                title="Delete job"
+                                aria-label="Delete job"
+                              >
+                                <Trash2 size={17} />
+                              </button>
+                            </div>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </section>
+
+          {/* External Jobs */}
+          <section id="external-jobs" className="content-section">
+            <div className="section-heading">
+              <div>
+                <span className="section-eyebrow">DISCOVER OPPORTUNITIES</span>
+                <h2>External Job Search</h2>
+                <p>
+                  Explore job listings powered by the Adzuna API.
+                </p>
+              </div>
+            </div>
+
+            <div className="content-card external-card">
+              <form
+                className="external-search"
+                onSubmit={(event) => {
+                  event.preventDefault();
+                  fetchExternalJobs();
+                }}
+              >
+                <div className="external-search-input">
+                  <Search size={19} />
+                  <input
+                    type="text"
+                    value={externalSearch}
+                    onChange={(event) =>
+                      setExternalSearch(event.target.value)
+                    }
+                    placeholder="Search Python, React, Data Analyst..."
+                    required
+                  />
+                </div>
+
+                <button
+                  type="submit"
+                  className="primary-button"
+                  disabled={externalLoading}
+                >
+                  <Search size={17} />
+                  {externalLoading ? "Searching..." : "Search Jobs"}
+                </button>
+              </form>
+
+              {externalError && (
+                <div className="external-empty-message">
+                  {externalLoading ? (
+                    "Searching for opportunities..."
+                  ) : (
+                    externalError
+                  )}
+                </div>
+              )}
+
+              {externalLoading && (
+                <div className="loading-state">
+                  <RefreshCw size={22} className="spin-icon" />
+                  <span>Finding job opportunities...</span>
+                </div>
+              )}
+
+              {!externalLoading && externalJobs.length > 0 && (
+                <>
+                  <div className="external-results-heading">
+                    <strong>Search Results</strong>
+                    <span>{externalJobs.length} opportunities</span>
+                  </div>
+
+                  <div className="external-jobs-grid">
+                    {externalJobs.map((job, index) => (
+                      <article
+                        className="external-job-card"
+                        key={job.id || index}
+                      >
+                        <div className="external-job-top">
+                          <div className="company-icon">
+                            <Building2 size={20} />
+                          </div>
+                          <span className="source-label">ADZUNA</span>
+                        </div>
+
+                        <h3>{job.title}</h3>
+
+                        <p className="external-company">
+                          {job.company?.display_name || "Unknown Company"}
+                        </p>
+
+                        <div className="external-job-meta">
+                          <span>
+                            <MapPin size={14} />
+                            {job.location?.display_name || "Location not specified"}
+                          </span>
+
+                          <span>
+                            <BriefcaseBusiness size={14} />
+                            {job.category?.label || "General"}
+                          </span>
+                        </div>
+
+                        <p className="external-description">
+                          {job.description
+                            ? `${job.description.substring(0, 180)}...`
+                            : "No description available."}
+                        </p>
+
+                        <div className="external-job-actions">
+                          <a
+                            href={job.redirect_url}
+                            target="_blank"
+                            rel="noreferrer"
+                          >
+                            View Details <ExternalLink size={15} />
+                          </a>
+
+                          <button
+                            type="button"
+                            onClick={() => handleSaveExternalJob(job)}
+                          >
+                            <Bookmark size={15} />
+                            Save Job
+                          </button>
+                        </div>
+                      </article>
+                    ))}
+                  </div>
+                </>
+              )}
+
+              {!externalLoading &&
+                !externalError &&
+                externalJobs.length === 0 && (
+                  <div className="external-placeholder">
+                    <div className="empty-state-icon">
+                      <Globe2 size={28} />
+                    </div>
+                    <h3>Discover your next opportunity</h3>
+                    <p>
+                      Enter a job title or skill above to explore
+                      external job listings.
+                    </p>
+                  </div>
+                )}
+
+              <p className="adzuna-note">
+                Job listings provided by Adzuna.
+              </p>
+            </div>
+          </section>
+
+          <footer className="dashboard-footer">
+            <span>JobTracker</span>
+            <span>Organize your search. Move your career forward.</span>
+          </footer>
+        </main>
+      </div>
+
+      {sidebarOpen && (
+        <button
+          className="sidebar-overlay"
+          aria-label="Close navigation"
+          onClick={() => setSidebarOpen(false)}
+        />
+      )}
     </div>
   );
 }
