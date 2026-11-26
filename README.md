@@ -35,7 +35,7 @@ Users can:
 - View their saved jobs
 - Update job application details
 - Delete job applications
-- Track application status
+- Track job application status
 - Store application dates
 - Store job URLs
 
@@ -43,6 +43,7 @@ Users can:
 
 The application supports job statuses such as:
 
+- Saved
 - Applied
 - Interview
 - Selected
@@ -66,23 +67,25 @@ Users can:
 
 ## Application Screenshots
 
-### Login
+### Login Page
 
-![Login Page](screenshots/login.png)
+![Login Page](screenshots/Login%20Page.png)
 
-### Dashboard
+### Dashboard - Add Job
 
-![Dashboard - Add Job](screenshots/dashboard-1.png)
+![Dashboard - Add Job](screenshots/Dashboard%20%E2%80%93%20Add%20Job.png)
 
-![Dashboard - Status Summary](screenshots/dashboard-2.png)
+### Dashboard - Status Summary
+
+![Dashboard - Status Summary](screenshots/Dashboard%20%E2%80%93%20Status%20Summary.png)
 
 ### My Jobs
 
-![My Jobs](screenshots/my-jobs.png)
+![My Jobs](screenshots/My%20Jobs.png)
 
 ### External Job Search
 
-![External Job Search](screenshots/external-jobs.png)
+![External Job Search](screenshots/External%20Job%20Search.png)
 
 ## Technology Stack
 
@@ -125,8 +128,7 @@ Copilot/
 │   ├── jobs/
 │   ├── config/
 │   ├── manage.py
-│   ├── requirements.txt
-│   └── .env
+│   └── requirements.txt
 │
 ├── job-tracker-frontend/
 │   ├── src/
@@ -137,8 +139,19 @@ Copilot/
 │   └── vite.config.js
 │
 └── screenshots/
-    ├── login.png
-    ├── dashboard-1.png
-    ├── dashboard-2.png
-    ├── my-jobs.png
-    └── external-jobs.png
+    ├── Dashboard – Add Job.png
+    ├── Dashboard – Status Summary.png
+    ├── External Job Search.png
+    ├── Login Page.png
+    └── My Jobs.png
+```
+
+## Future Enhancements
+
+- AI-powered chatbot for job tracking assistance
+- Improved dashboard analytics
+- Additional job search features
+
+## Author
+
+Developed as a practical full-stack development project using React, Django REST Framework, and SQLite.
